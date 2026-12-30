@@ -1,0 +1,60 @@
+// X-ray Room patients. x,y = spot on the skeleton (patient's RIGHT side), side: true = can be left or right.
+// angle = [lowest, highest] accepted; plus is toward the head, minus is toward the feet. sid and breath are only asked when listed.
+const PATIENTS = [
+  { exam: "PA chest", say: "I've had this cough for two weeks.", x: 100, y: 118, angle: [0, 0], sid: 72, breath: "in", tip: "Center at T7. Use 72 inches and a deep breath in." },
+  { exam: "AP supine abdomen", say: "My stomach is killing me.", x: 100, y: 186, angle: [0, 0], sid: 40, breath: "out", tip: "Center at the iliac crests, on expiration." },
+  { exam: "AP lumbar spine", say: "I tried to lift a couch by myself.", x: 100, y: 186, angle: [0, 0], sid: 40, tip: "Center at the iliac crest, L4." },
+  { exam: "AP axial cervical spine", say: "My neck has been stiff for a month.", x: 100, y: 72, angle: [15, 20], sid: 40, tip: "Center at C4, 15 to 20 degrees toward the head." },
+  { exam: "AP open mouth (C1 and C2)", say: "Aaaaah. Like this?", x: 100, y: 45, angle: [0, 0], tip: "Center through the open mouth with no angle." },
+  { exam: "AP thoracic spine", say: "It hurts between my shoulder blades.", x: 100, y: 118, angle: [0, 0], sid: 40, tip: "Center at T7 with no angle." },
+  { exam: "AP pelvis", say: "I did the splits. By accident.", x: 100, y: 203, angle: [0, 0], sid: 40, tip: "Center midway between the ASIS and the pubic symphysis." },
+  { exam: "AP axial sacrum", say: "I sat down and missed the chair.", x: 100, y: 203, angle: [15, 15], sid: 40, tip: "Sacrum up: 15 degrees toward the head." },
+  { exam: "AP axial coccyx", say: "I went down the stairs. Sitting.", x: 100, y: 206, angle: [-10, -10], sid: 40, tip: "Coccyx down: 10 degrees toward the feet." },
+  { exam: "Pelvic inlet", say: "The ER doctor wants to check the pelvic ring.", x: 100, y: 197, angle: [-40, -40], tip: "Center at the level of the ASIS, 40 degrees toward the feet." },
+  { exam: "AP axial (Towne) skull, OML perpendicular", say: "I stood up under a cabinet.", x: 100, y: 16, angle: [-30, -30], sid: 40, tip: "Enter about 2.5 inches above the glabella, 30 degrees toward the feet." },
+  { exam: "AP shoulder", say: "I can still throw. It just hurts.", x: 68, y: 92, side: true, angle: [0, 0], sid: 40, tip: "Center 1 inch below the coracoid process with no angle." },
+  { exam: "AP axial clavicle", say: "I went over the handlebars.", x: 81, y: 86, side: true, angle: [15, 30], tip: "Center on the middle of the clavicle, 15 to 30 degrees toward the head." },
+  { exam: "AP humerus", say: "I arm wrestled my cousin.", x: 52, y: 119, side: true, angle: [0, 0], sid: 40, tip: "Center mid humerus and include both joints." },
+  { exam: "AP elbow", say: "Funny bone. Not funny.", x: 46, y: 150, side: true, angle: [0, 0], sid: 40, tip: "Center on the mid elbow joint with the arm straight." },
+  { exam: "AP forearm", say: "I blocked a kick with it.", x: 43, y: 177, side: true, angle: [0, 0], sid: 40, tip: "Center mid forearm, palm up, both joints in." },
+  { exam: "PA wrist", say: "I slipped and caught myself.", x: 41, y: 203, side: true, angle: [0, 0], sid: 40, tip: "Center on the midcarpal area." },
+  { exam: "PA hand", say: "The wall started it.", x: 38, y: 218, side: true, angle: [0, 0], sid: 40, tip: "Center on the third MCP joint." },
+  { exam: "AP hip (no trauma)", say: "It clicks when I walk.", x: 78, y: 217, side: true, angle: [0, 0], sid: 40, tip: "Center on the femoral neck, leg turned 15 to 20 degrees inward." },
+  { exam: "AP mid femur", say: "Soccer cleats are no joke.", x: 80, y: 254, side: true, angle: [0, 0], sid: 40, tip: "Center mid femur. A second image gets the other joint." },
+  { exam: "AP knee (average build, 21 cm)", say: "I felt a pop.", x: 83, y: 299, side: true, angle: [0, 0], sid: 40, tip: "Center half an inch below the patella's apex. From 19 to 24 cm, no angle." },
+  { exam: "AP tibia and fibula", say: "I found the coffee table in the dark.", x: 80, y: 336, side: true, angle: [0, 0], sid: 40, tip: "Center mid lower leg and include both joints." },
+  { exam: "AP ankle", say: "I stepped off a curb wrong.", x: 81, y: 373, side: true, angle: [0, 0], sid: 40, tip: "Center midway between the malleoli." },
+  { exam: "AP ribs above the diaphragm", say: "It hurts in the back when I laugh.", x: 83, y: 116, side: true, angle: [0, 0], breath: "in", tip: "Center at T7 on the painful side. Breathe in to lower the diaphragm." },
+  { exam: "AP AC joints, both sides", say: "I got tackled onto my shoulder.", x: 100, y: 86, angle: [0, 0], sid: 72, tip: "Center on the midline near the jugular notch. Use 72 inches to fit both sides." }
+];
+const PAIRS = [
+  ["Named views 1", "Waters|Maxillary sinuses", "Towne|Occipital bone", "Stecher|Scaphoid", "Gaynor-Hart|Carpal canal", "Judet|Acetabulum", "Fuchs|Dens"],
+  ["Named views 2", "Grashey|Open shoulder joint", "Coyle|Radial head", "Danelius-Miller|Cross-table hip", "Norgaard|Arthritis in the hands", "Merchant|Patellas", "Camp Coventry|Intercondylar fossa"],
+  ["Tube angles", "Towne skull (OML)|30 caudad", "AP axial C-spine|15 to 20 cephalad", "AP axial sacrum|15 cephalad", "AP axial coccyx|10 caudad", "Pelvic inlet|40 caudad", "AP axial L5-S1|30 to 35 cephalad"],
+  ["Units", "Absorbed dose|Gray", "Worker dose limits|Sievert", "Exposure in air|C/kg", "Radioactivity|Becquerel", "Photon energy|keV", "Spatial resolution|lp/mm"],
+  ["Dose limits", "Worker, per year|50 mSv", "Public, per year|1 mSv", "Fetus, per month|0.5 mSv", "Skin, per year|500 mSv", "Worker, lifetime|10 mSv x age", "Fluoro apron|0.5 mm lead"],
+  ["Safety on the job", "Tuberculosis|N95 mask", "Influenza|Surgical mask", "C. diff|Soap and water", "Weak immune system|Reverse isolation", "Used needle|Sharps container", "Chemical spill|Safety data sheet"],
+  ["Inside the tube", "Filament|Boils off electrons", "Focusing cup|Keeps electrons together", "Target|Makes X-rays", "Stator|Spins the anode", "Rectifier|Turns AC to DC", "Filter|Removes weak photons"],
+  ["Digital images", "Window level|Brightness", "Window width|Contrast", "Bit depth|Gray shades", "Pixel pitch|Sharpness", "Histogram|Graph of pixel values", "PACS|Stores images"],
+  ["Body landmarks", "Mastoid tip|C1", "Jugular notch|T2 to T3", "Sternal angle|T4 to T5", "Bottom of scapula|T7", "Xiphoid tip|T9 to T10", "Iliac crest|L4"],
+  ["Law words", "Battery|Touching without consent", "Assault|Threat of harm", "Negligence|Careless care", "Respondeat superior|Employer answers", "Res ipsa loquitur|It speaks for itself", "Beneficence|Doing good"],
+  ["Beam and matter", "Photoelectric|Photon fully absorbed", "Compton|Most of the scatter", "Coherent|No ionization", "Bremsstrahlung|Electron slows at nucleus", "Characteristic|Inner shell gets filled", "Leakage|Escapes the housing"],
+  ["Grid factors", "No grid|1", "5:1|2", "6:1|3", "8:1|4", "12:1|5", "16:1|6"]
+];
+const ORDERS = [
+  ["Chain of infection", "Pathogen", "Reservoir", "Portal of exit", "Transmission", "Portal of entry", "Susceptible host"],
+  ["Putting ON protective gear", "Gown", "Mask", "Eyewear", "Gloves"],
+  ["Taking OFF protective gear", "Gloves", "Eyewear", "Gown", "Mask"],
+  ["Making an X-ray", "Filament heats up", "Electron cloud forms", "High voltage pulls electrons across", "Electrons hit the target", "X-rays leave the tube"],
+  ["Acute radiation syndrome", "Prodromal", "Latent", "Manifest illness", "Recovery or death"],
+  ["Path of a swallow of barium", "Esophagus", "Stomach", "Duodenum", "Jejunum", "Ileum", "Colon"],
+  ["Large bowel, start to end", "Cecum", "Ascending colon", "Transverse colon", "Descending colon", "Sigmoid", "Rectum"],
+  ["Path of urine", "Kidney", "Ureter", "Bladder", "Urethra"],
+  ["Absorbs X-rays: least to most", "Air", "Fat", "Muscle", "Bone", "Metal"],
+  ["Spine, top to bottom", "Cervical", "Thoracic", "Lumbar", "Sacrum", "Coccyx"],
+  ["Indirect digital detector", "X-rays reach the detector", "Scintillator makes light", "Silicon turns light into charge", "ADC makes numbers", "Image appears"],
+  ["Energy: lowest to highest", "Radio waves", "Microwaves", "Visible light", "Ultraviolet", "X-rays"],
+  ["Path of a breath", "Larynx", "Trachea", "Main bronchi", "Bronchioles", "Alveoli"],
+  ["Needles: widest to thinnest", "18 gauge", "20 gauge", "22 gauge", "25 gauge"],
+  ["Patient collapses", "Check for a response", "Call for help", "Start compressions", "Use the AED when it arrives"]
+];
